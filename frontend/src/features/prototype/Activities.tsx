@@ -34,6 +34,7 @@ export default function Activities({ embedded = false }: { embedded?: boolean })
   const view = useResource(loadActivities),
     [filter, setFilter] = useState("all");
   useVisibleRefresh(view.refresh, 60000);
+  if (embedded && view.loading) return <p role="status">Loading garden activities…</p>;
   if (!view.data)
     return (
       <ResourceState

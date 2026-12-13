@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Activities from "./Activities";
+import { ActivitiesHeader } from "./ActivitiesHeader";
 import {
   Award, BookOpen, Check, ChevronRight, Clock, Compass, Heart,
   Leaf, Search, Sparkles, Star, Trophy, Users, X,
@@ -29,6 +30,15 @@ function loadOverview() {
 }
 
 export default function Quests() {
+  return (
+    <div className="j-quest-page">
+      <QuestOverview />
+      <Activities embedded />
+    </div>
+  );
+}
+
+function QuestOverview() {
   const view = useResource(loadOverview, "activities-overview");
   useVisibleRefresh(view.refresh, 60000);
   const refreshAt = view.data?.discovery.refresh_at;
@@ -56,7 +66,13 @@ export default function Quests() {
     (!search || `${item.title} ${item.description}`.toLowerCase().includes(search.toLowerCase())),
   ), [view.data?.quests, category, difficulty, search, savedOnly]);
 
-  if (!view.data) return <ResourceState loading={view.loading} error={view.error} retry={view.refresh} />;
+  if (!view.data) return (
+    <ActivitiesHeader>
+      {view.loading
+        ? <p role="status">Loading quests and progress…</p>
+        : <ResourceState loading={false} error={view.error} retry={view.refresh} />}
+    </ActivitiesHeader>
+  );
   const { progress } = view.data;
   const xpPercent = Math.min(100, Math.round(progress.xp_current / progress.xp_to_next_level * 100));
 
@@ -71,20 +87,14 @@ export default function Quests() {
   })} />)}</div>;
 
   return (
-    <div className="j-quest-page">
-      <header className="j-quest-hero">
-        <div>
-          <p className="j-eyebrow">GO MAKE A MEMORY</p>
-          <h1>Your activities</h1>
-          <p>Small actions. Bigger adventures. Choose one, then go offline.</p>
-          <Link href="/activities/create" className="j-button">Create an activity</Link>
-        </div>
+    <>
+      <ActivitiesHeader>
         <section className="j-progression-card" aria-label={`Level ${progress.level} progression`}>
           <div><span>Level {progress.level}</span><strong>{progress.xp_current} / {progress.xp_to_next_level} XP</strong></div>
           <div className="j-xp-track"><i style={{ width: `${xpPercent}%` }} /></div>
           <footer><span><Leaf /> {progress.garden_points} garden points</span><span><Award /> {progress.achievements_unlocked} achievements</span><span><Sparkles /> {progress.current_streak} day rhythm</span></footer>
         </section>
-      </header>
+      </ActivitiesHeader>
       {view.error && <p role="alert">Updates could not load. Your previous choices are shown. <button onClick={view.refresh}>Retry</button></p>}
       {!!view.data.quests.filter(item => item.active_instance_id).length && <section className="j-explore-quests"><div className="j-section-heading"><div><p className="j-eyebrow">KEEP GOING</p><h2>In progress</h2></div><span>Your started activities stay here after midnight</span></div>{cards(view.data.quests.filter(item => item.active_instance_id))}</section>}
 
@@ -133,7 +143,6 @@ export default function Quests() {
       </section>
 
       <Feedback action={action} />
-      <Activities embedded />
 
       {selected && <div className="j-quest-modal" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && setSelected(null)}><section role="dialog" aria-modal="true" aria-labelledby="quest-title"><button className="j-modal-close" onClick={() => setSelected(null)}><X /></button><p className="j-eyebrow">{selected.category_label} · {selected.difficulty}</p><h2 id="quest-title">{selected.title}</h2><p>{selected.description}</p><div className="j-quest-instructions"><strong>Your quest</strong><p>{selected.instructions}</p></div><div className="j-quest-rewards"><span><Clock /> {selected.estimated_duration_minutes} min</span><span><Sparkles /> +{selected.xp_reward} XP</span><span><Leaf /> Garden points follow verified eligible minutes</span></div>{selected.active_instance_id ? <button className="j-button" onClick={() => { setCompleting(selected); setSelected(null); }}>Check in</button> : <button className="j-button" disabled={action.pending || selected.completed_today} onClick={() => start(selected)}>{selected.completed_today ? "Completed today" : "Start activity"}</button>}<p><Link href={`/activities/create?title=${encodeURIComponent(selected.title)}&category=${encodeURIComponent(selected.category)}&minutes=${selected.estimated_duration_minutes}&description=${encodeURIComponent(selected.instructions)}`}>Customise as your own activity</Link></p><small>Self-reported unless the activity says otherwise. No location or photo is required.</small></section></div>}
 
@@ -145,7 +154,7 @@ export default function Quests() {
       }, "Quest left without penalty.")}>Abandon without penalty</button></form></div>}
 
       {reward && <div className="j-reward-pop" role="dialog" aria-modal="true"><section><Sparkles /><p className="j-eyebrow">QUEST COMPLETE</p><h2>Meaningful time, rewarded.</h2><div><strong>+{reward.xp_awarded} XP</strong><strong>+{reward.garden_points_awarded} garden points</strong></div>{reward.unlocked_achievements.length > 0 && <p>Unlocked: {reward.unlocked_achievements.join(", ")}</p>}<button className="j-button" onClick={() => setReward(null)}>Continue</button></section></div>}
-    </div>
+    </>
   );
 }
 

@@ -44,3 +44,17 @@ test("rapid navigation ignores stale timers and handles returning to an earlier 
   assert.equal(reduce(state, { type: "navigate", route: "/insights?" }).active, true);
   assert.equal(reduce(state, { type: "navigate", route: "/friends?" }), state);
 });
+
+test("Garden to Activities skips the overlay after welcome, even during a tab transition", () => {
+  const garden = "/garden?garden=123";
+  const activities = "/activities?";
+  const navigate = { type: "navigate", route: activities };
+  assert.equal(reduce(initialTransition(garden), navigate).active, true);
+  const ready = reduce(initialTransition(garden), { type: "finish", route: garden });
+  assert.equal(reduce(ready, navigate).active, false);
+  const switching = reduce(ready, { type: "navigate", route: "/garden?" });
+  const opened = reduce(switching, navigate);
+  assert.equal(opened.active, false);
+  assert.equal(reduce(opened, { type: "finish", route: switching.route }), opened);
+  assert.equal(reduce(opened, { type: "navigate", route: "/activities/create?" }).active, true);
+});
