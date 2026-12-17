@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import uuid
+from app.core.dev_auth import create_dev_token
 from unittest.mock import AsyncMock
 
 from fastapi import HTTPException
@@ -58,7 +59,7 @@ def test_short_complex_signup_is_rejected(client, monkeypatch):
 def test_password_reset_enforces_same_policy(client, monkeypatch):
     provider = AsyncMock()
     monkeypatch.setattr("app.services.auth_service.AuthService.call", provider)
-    response = client.post("/api/v1/auth/password", headers={"Authorization": f"Bearer {uuid.uuid4()}"},
+    response = client.post("/api/v1/auth/password", headers={"Authorization": f"Bearer {create_dev_token()}"},
                            json={"password": "aaaaaaaaaaaaaaaaaaaa"})
     assert response.status_code == 400
     provider.assert_not_called()

@@ -1,8 +1,9 @@
 import uuid
+from app.core.dev_auth import create_dev_token
 
 
 def _headers():
-    return {"Authorization": f"Bearer {uuid.uuid4()}"}
+    return {"Authorization": f"Bearer {create_dev_token()}"}
 
 
 def test_progression_quest_and_mission_flow(client):

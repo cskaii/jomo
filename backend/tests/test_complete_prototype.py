@@ -5,6 +5,7 @@ No live account, email, database, or hosted file is touched by these tests.
 import io
 import json
 import uuid
+from app.core.dev_auth import create_dev_token
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -75,7 +76,7 @@ def sandbox(monkeypatch):
 
 def identity(client):
     user = uuid.uuid4()
-    headers = {"Authorization": f"Bearer {user}"}
+    headers = {"Authorization": f"Bearer {create_dev_token(user)}"}
     response = client.get("/api/v1/users/me", headers=headers)
     assert response.status_code == 200, response.text
     return user, headers

@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     AUTH_TIMEOUT_SECONDS: float = Field(default=5, gt=0, le=30)
     FRONTEND_URL: str = "http://localhost:3000"
     DEV_AUTH_ENABLED: bool = False
-    DEV_AUTH_SECRET: str = "jomo-dev-super-secret-key-change-in-production"
+    DEV_AUTH_SECRET: SecretStr = Field(default=SecretStr(""), repr=False)
 
     STORAGE_PROVIDER: str = "supabase"
     STORAGE_BUCKET: str = "activity-proofs"
@@ -87,6 +87,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_settings(self):
+        if self.DEV_AUTH_ENABLED and self.APP_ENV in ("development", "test"):
+            dev_secret = self.DEV_AUTH_SECRET.get_secret_value()
+            if (self.SERVERLESS_MODE or not self.DATABASE_URL.startswith("sqlite")
+                    or len(dev_secret) < 32
+                    or dev_secret == "jomo-dev-super-secret-key-change-in-production"):
+                raise ValueError("Development authentication requires local SQLite, a 32-character secret, and a persistent process")
         if self.SERVERLESS_MODE and self.APP_ENV != "test" and self.DATABASE_URL.startswith("sqlite"):
             raise ValueError("Vercel requires the persistent Supabase DATABASE_URL, not local SQLite")
         if self.APP_ENV not in ("development", "test"):

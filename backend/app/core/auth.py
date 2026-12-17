@@ -5,11 +5,12 @@ from uuid import UUID
 from urllib.parse import urlsplit
 
 import httpx
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
 from app.core.config import get_settings
+from app.core.dev_auth import verify_dev_token
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -31,18 +32,11 @@ def auth_error(code="INVALID_TOKEN", message="Invalid or expired authentication 
 async def verify_auth_token(
     request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
-    x_dev_user_id: Optional[str] = Header(None, alias="X-Dev-User-Id"),
 ) -> AuthenticatedUser:
     settings = get_settings()
     authorization = request.headers.get("authorization")
     user = None
     # Explicit opt-in preserves the local demo without a production bypass.
-    if settings.dev_auth_allowed and x_dev_user_id:
-        try:
-            user = AuthenticatedUser(id=UUID(x_dev_user_id), email="dev@jomo.local")
-        except ValueError:
-            raise auth_error()
-
     if user is None:
         if not authorization:
             raise auth_error("AUTH_REQUIRED", "Authentication is required")
@@ -51,10 +45,9 @@ async def verify_auth_token(
             raise auth_error()
         token = parts[1]
         if settings.dev_auth_allowed:
-            try:
-                user = AuthenticatedUser(id=UUID(token.removeprefix("dev-user-")))
-            except ValueError:
-                pass
+            dev_id = verify_dev_token(token)
+            if dev_id is not None:
+                user = AuthenticatedUser(id=dev_id, email="dev@jomo.local")
 
         if user is None:
             if token.count(".") != 2:

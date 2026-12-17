@@ -1,11 +1,13 @@
 """Tests always use a disposable database, never a developer or deployed database."""
 import os
 import tempfile
+import secrets
 
 _test_database = tempfile.TemporaryDirectory(prefix="jomo-tests-")
 os.environ["DATABASE_URL"] = "sqlite:///" + _test_database.name.replace("\\", "/") + "/test.db"
 os.environ["APP_ENV"] = "test"
 os.environ["DEV_AUTH_ENABLED"] = "true"
+os.environ["DEV_AUTH_SECRET"] = secrets.token_urlsafe(32)
 os.environ["AUTO_SEED_CATALOG"] = "true"  # Fixtures only; deployment defaults to empty.
 os.environ["AI_PRESIDIO_ENABLED"] = "true"
 

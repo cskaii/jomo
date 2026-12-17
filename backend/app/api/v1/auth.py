@@ -7,7 +7,7 @@ from app.core.password_policy import MIN_LENGTH, MAX_BYTES, validate_new_passwor
 from app.schemas.common import ResponseEnvelope, SuccessStatus
 from app.services.auth_service import AuthService
 from app.utils.response import wrap_response
-from uuid import uuid4
+from app.core.dev_auth import create_dev_token
 from starlette.concurrency import run_in_threadpool
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -56,7 +56,7 @@ async def dev_session(request: Request):
     if not settings.dev_auth_allowed or not settings.DATABASE_URL.startswith("sqlite"):
         raise HTTPException(404, detail="Not found")
     # An explicit local-only action creates a fresh identity, never sample rows.
-    return wrap_response(SessionResponse(access_token=f"dev-user-{uuid4()}",
+    return wrap_response(SessionResponse(access_token=create_dev_token(),
         refresh_token="local-preview", expires_in=86400), request)
 
 @router.post("/login", response_model=ResponseEnvelope[SessionResponse])
