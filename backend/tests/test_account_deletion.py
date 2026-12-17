@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from pydantic import SecretStr, ValidationError
 
 from app.core.auth import AuthenticatedUser
+from app.core.dev_auth import create_dev_token
 from app.schemas.user import DeleteAccountRequest
 from app.services.account_deletion_service import AccountDeletionService
 
@@ -115,14 +116,14 @@ def test_delete_endpoint_requires_authentication(client):
 
 def test_delete_endpoint_rejects_client_selected_identity(client):
     response = client.request("DELETE", "/api/v1/users/me",
-        headers={"Authorization": f"Bearer {uuid.uuid4()}"},
+        headers={"Authorization": f"Bearer {create_dev_token()}"},
         json={"confirmation": "DELETE", "password": "test", "user_id": str(uuid.uuid4())})
     assert response.status_code == 422
 
 
 def test_unconfigured_deletion_returns_safe_operational_error(client):
     response = client.request("DELETE", "/api/v1/users/me",
-        headers={"Authorization": f"Bearer {uuid.uuid4()}"},
+        headers={"Authorization": f"Bearer {create_dev_token()}"},
         json={"confirmation": "DELETE", "password": "test"})
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "ACCOUNT_DELETION_UNAVAILABLE"

@@ -39,7 +39,7 @@ All endpoints are hosted under `/api/v1` and detailed in `shared/api-contracts/o
 ## Middleware integration (2026-11-06)
 
 - Protected endpoints require `Authorization: Bearer <Supabase access token>`. The API verifies the token with the configured Supabase Auth server and derives the acting UUID from the verified user response.
-- Local demo identities and `/auth/dev-session` require `DEV_AUTH_ENABLED=true` AND `APP_ENV=development` or `test`. The code defaults to disabled. Production configuration rejects enabling demo authentication.
+- Local demo identities and `/auth/dev-session` require `DEV_AUTH_ENABLED=true`, `APP_ENV=development` or `test`, local SQLite, a persistent process, and a random `DEV_AUTH_SECRET` of at least 32 characters. Sessions expire after 24 hours and are signed; callers cannot choose another user's ID. The code defaults to disabled. Production configuration rejects enabling demo authentication.
 - CORS exposes `X-Request-Id`, `Retry-After` and `WWW-Authenticate` to allowed origins. Request IDs are UUID strings; invalid supplied values are replaced. Keep the body `request_id` and HTTP status when handling errors.
 - Standard errors include 400, 401, 403, 404, 409, 413, 415, 422, 429, 500, 501 and 503. Rejected credentials include `WWW-Authenticate: Bearer`; quota failures include `Retry-After` in seconds.
 - JSON bodies default to at most 1 MiB actual bytes, including chunked bodies. Compressed request bodies are unsupported. Screening text is additionally limited by `SCREENING_MAX_TEXT_LENGTH` (maximum 10,000 characters).

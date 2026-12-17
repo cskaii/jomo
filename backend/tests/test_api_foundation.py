@@ -1,4 +1,5 @@
 import uuid
+from app.core.dev_auth import create_dev_token
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
@@ -32,7 +33,7 @@ def test_unauthenticated_request_rejected(client):
 
 def test_authenticated_user_profile(client):
     user_id = str(uuid.uuid4())
-    headers = {"Authorization": f"Bearer {user_id}"}
+    headers = {"Authorization": f"Bearer {create_dev_token(uuid.UUID(user_id))}"}
     response = client.get("/api/v1/users/me", headers=headers)
     assert response.status_code == 200
     res = response.json()
@@ -43,7 +44,7 @@ def test_authenticated_user_profile(client):
 
 def test_privacy_text_screening_pii(client):
     user_id = str(uuid.uuid4())
-    headers = {"Authorization": f"Bearer {user_id}"}
+    headers = {"Authorization": f"Bearer {create_dev_token(uuid.UUID(user_id))}"}
     payload = {
         "text": "Hi, email me at test@example.com or reach S1234567A.",
         "checks": ["pii"], "consent": True,
@@ -58,7 +59,7 @@ def test_privacy_text_screening_pii(client):
 
 def test_shop_and_gardens_flow(client):
     user_id = str(uuid.uuid4())
-    headers = {"Authorization": f"Bearer {user_id}"}
+    headers = {"Authorization": f"Bearer {create_dev_token(uuid.UUID(user_id))}"}
 
     # List accessible gardens
     response = client.get("/api/v1/gardens", headers=headers)

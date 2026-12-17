@@ -5,6 +5,7 @@ import io
 import json
 import shutil
 import uuid
+from app.core.dev_auth import create_dev_token
 
 import pytest
 from PIL import Image, PngImagePlugin
@@ -15,7 +16,7 @@ from app.models.screening import ScreeningEvent
 
 
 def headers(media="application/json", user=None):
-    return {"Authorization": f"Bearer {user or uuid.uuid4()}", "Content-Type": media, "X-Screening-Consent": "true"}
+    return {"Authorization": f"Bearer {create_dev_token(user or uuid.uuid4())}", "Content-Type": media, "X-Screening-Consent": "true"}
 
 
 def test_json_redacts_nested_values_preserving_shape_and_types(client):

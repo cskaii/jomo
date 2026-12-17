@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from app.api.dependencies import CurrentUser
 from app.core.config import Settings, get_settings
+from app.core.dev_auth import create_dev_token
 from app.middleware import setup_middleware
 from app.middleware.body_limit import BodyLimitMiddleware
 from app.middleware.rate_limit import SlidingWindowLimiter
@@ -22,7 +23,7 @@ ORIGIN = "http://localhost:3000"
 
 
 def demo_headers(actor=None):
-    return {"Authorization": f"Bearer dev-user-{actor or uuid.uuid4()}"}
+    return {"Authorization": f"Bearer {create_dev_token(actor or uuid.uuid4())}"}
 
 
 @pytest.fixture
@@ -265,6 +266,21 @@ def test_production_configuration_rejects_demo_and_wildcard_cors():
 def test_demo_endpoint_disabled_without_opt_in(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "DEV_AUTH_ENABLED", False)
     assert client.post("/api/v1/auth/dev-session").status_code == 404
+
+
+def test_development_identity_cannot_be_forged(boundary):
+    actor = uuid.uuid4()
+    valid = create_dev_token(actor)
+    assert boundary.get("/api/v1/private", headers={"Authorization": f"Bearer {valid}"}).status_code == 200
+    for forged in (f"dev-user-{actor}", valid[:-1] + ("0" if valid[-1] != "0" else "1")):
+        response = boundary.get("/api/v1/private", headers={"Authorization": f"Bearer {forged}"})
+        assert response.status_code == 401
+
+
+def test_development_auth_requires_private_secret():
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, APP_ENV="development", DEV_AUTH_ENABLED=True,
+                 DEV_AUTH_SECRET="short", DATABASE_URL="sqlite:///test.db")
 
 
 def test_openapi_documents_bearer_and_standard_errors(client):
